@@ -21,10 +21,9 @@ test.describe('Internationalization (SK / EN / DE)', () => {
     await page.goto('/');
     const active = page.locator('.lang-switch button.active');
     await expect(active).toHaveCount(1);
-    const activeLang = await active.getAttribute('data-lang');
     const htmlLang = await page.evaluate(() => document.documentElement.lang);
-    expect(activeLang).toBe(htmlLang);
-    expect(LANGS).toContain(activeLang as Lang);
+    expect(LANGS).toContain(htmlLang as Lang);
+    await expect(active).toHaveAttribute('data-lang', htmlLang); // web-first: retries until the switcher settles
   });
 
   test('switching language actually changes the copy', async ({ page }) => {
@@ -54,7 +53,7 @@ test.describe('Internationalization (SK / EN / DE)', () => {
     for (const lang of LANGS) {
       await switchTo(page, lang);
 
-      const blanks = await page.$$eval(SEL.i18nNodes, (nodes) =>
+      const blanks = await page.locator(SEL.i18nNodes).evaluateAll((nodes) =>
         nodes
           .filter((n) => {
             // a select renders its options; check the chosen option instead
@@ -72,7 +71,7 @@ test.describe('Internationalization (SK / EN / DE)', () => {
     await page.goto('/');
     for (const lang of LANGS) {
       await switchTo(page, lang);
-      const leaks = await page.$$eval(SEL.i18nNodes, (nodes) =>
+      const leaks = await page.locator(SEL.i18nNodes).evaluateAll((nodes) =>
         nodes
           .map((n) => ({ key: n.getAttribute('data-i18n') ?? '', text: (n.textContent ?? '').trim() }))
           // a leak looks like "nav.services" / "hero.t1" showing up verbatim as visible text

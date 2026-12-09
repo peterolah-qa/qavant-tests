@@ -1,0 +1,46 @@
+{
+  "$schema": "https://raw.githubusercontent.com/peterolah-qa/qavant-qa-workflow/v1/schema/qa-workflow.config.schema.json",
+  "schemaVersion": 1,
+  "project": {
+    "name": "Qavant tests",
+    "repository": "peterolah-qa/qavant-tests",
+    "domain": "Synthetic monitor of the live site qavant.dev (no app code here): smoke, WCAG, i18n in 4 languages, SEO, contact form, responsive, visual. Risks: a broken live site, a translation that leaks keys, a form that accepts invalid input."
+  },
+  "stack": {
+    "language": "typescript",
+    "e2e": "playwright",
+    "packageManager": "npm"
+  },
+  "layers": {
+    "e2e": {
+      "runner": "playwright",
+      "paths": [
+        "tests"
+      ],
+      "command": "npx playwright test",
+      "notes": "Runs against the live site (BASE_URL, default https://qavant.dev) in chromium, firefox and mobile-chrome; @visual only on demand."
+    }
+  },
+  "logicPaths": [],
+  "fixtures": [
+    {
+      "name": "SEL",
+      "kind": "fixture",
+      "path": "tests/fixtures/constants.ts",
+      "use": "Every selector and the language list (LANGS); never write a raw selector in a test."
+    }
+  ],
+  "requirements": {
+    "idPattern": "^(SMK|A11Y|I18N|SEO|FORM|RESP|VIS|API|DATA)-\\d{2}$",
+    "sources": [
+      "docs/requirements.md"
+    ]
+  },
+  "trace": {
+    "dir": "docs/qa-trace"
+  },
+  "ai": {
+    "agentsFile": "AGENTS.md",
+    "lessonsFile": ".ai/lessons.md"
+  }
+}

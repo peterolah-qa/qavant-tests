@@ -11,7 +11,11 @@ import { SEL } from './fixtures/constants';
  */
 test.describe('Contact form', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/#contact');
+    // The form is static HTML (Netlify Forms needs it so) with native validation: it needs the DOM, not the whole
+    // page. Waiting for 'load' (the 3D hero, fonts, images) made these tests fail on a slow load that has nothing
+    // to do with the form: 2 timeouts in ~260 loads, caught by the burn-in. A slow page is the smoke test's job.
+    await page.goto('/#contact', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator(SEL.form)).toBeVisible();
   });
 
   test('is a POST form discoverable by Netlify', async ({ page }) => {

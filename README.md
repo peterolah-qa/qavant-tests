@@ -96,7 +96,31 @@ staging build; locally this stands in for it and proves the env switch works.
 
 `.github/workflows/playwright.yml` runs the full matrix on every push/PR to `main`,
 on a **daily schedule** (synthetic monitoring), and on demand. The HTML report is
-uploaded as a build artifact. A red run is a blocked merge — the quality gate.
+uploaded as a build artifact. A red run is a blocked merge — the quality gate. That sentence became true only with
+the QA workflow adoption: before it, the test step's `continue-on-error` kept every run green, and `main` had no
+required checks. Now the run fails after `status.json` is published, and `scripts/ruleset-main.json` makes the
+checks required (with a bypass for GitHub Actions, which commits `status.json` straight to `main`).
+
+## QA workflow
+
+This suite runs under the [Qavant AI QA workflow](https://github.com/peterolah-qa/qavant-qa-workflow), adopted with its `init.mjs`
+(the second repository after [Qavant Pay](https://github.com/peterolah-qa/qavant-pay)). Every PR gets:
+
+- **Guardrails:** 23 lint rules on the tests (no sleeps, no `networkidle`, no missing `await`, no test without an assertion, no
+  disabled rule without a reason) and a secret scan of the whole history.
+- **QA gate:** a test a PR adds names a requirement ID from [`docs/requirements.md`](docs/requirements.md) and has a qa-trace.
+- **Burn-in:** every spec the PR touches runs 5 times against the live site, with no retries.
+- **Triage:** when the run fails, masked evidence and a first guess per failing test in the job summary.
+
+The adoption found 7 lint findings. One of them hid a real gap: the accessibility test skipped the language click for Slovak,
+the "default" language, but the site picks its language from the browser (en-US in Playwright), so the "SK" audit most likely
+checked another language. And the CI had a gate that could not fail: the test step has `continue-on-error` (so that
+`status.json` is always published) and nothing turned the run red afterwards, so a PR with failing tests got a green check.
+Both are fixed. The first burn-in then found what two CI retries had hidden: the contact-form tests waited for the
+whole page (`load`: the 3D hero, fonts, images) and timed out twice in ~260 loads. They now wait for the form they test;
+how fast the whole page loads stays the smoke test's job. **Open observation:** the live page's `load` event sometimes
+takes over 45 s from GitHub's runners; traces are now kept for the first failure to show which resource holds it up.
+Rules for an AI working here: [`AGENTS.md`](AGENTS.md).
 
 ## Stack
 
