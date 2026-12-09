@@ -61,8 +61,12 @@ jobs:
           BASE_URL: ${{ vars.BASE_URL || 'https://qavant.dev' }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HOME: /root
-        # one browser: flakiness shows in one, and 3 browsers × 5 runs against the live site would not fit the 20 minutes
-        run: node .qa-workflow/scripts/burn-in.mjs qa-workflow.config.json --base "$BASE_SHA" -- --grep-invert @visual --project=chromium
+        # one browser: flakiness shows in one, and 3 browsers × 5 runs against the live site would not fit the 20 minutes.
+        # safe.directory again, HERE: this step sets HOME=/root like the test step, so it reads /root/.gitconfig and not
+        # the one the "Trust the workspace" step wrote under the default HOME (the first run failed on exactly that)
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node .qa-workflow/scripts/burn-in.mjs qa-workflow.config.json --base "$BASE_SHA" -- --grep-invert @visual --project=chromium
 
       # QA workflow (W6): masked evidence and a first guess for every failure, in the job summary
       - name: Triage of the failures (masked)
