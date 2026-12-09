@@ -35,7 +35,9 @@ export default defineConfig({
 
   use: {
     baseURL: BASE_URL,
-    trace: 'on-first-retry',
+    // retain-on-first-failure, not on-first-retry: the burn-in runs without retries, and its failures need a trace
+    // too (which resource held up the page?)
+    trace: 'retain-on-first-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     actionTimeout: 10_000,

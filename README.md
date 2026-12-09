@@ -116,7 +116,11 @@ The adoption found 7 lint findings. One of them hid a real gap: the accessibilit
 the "default" language, but the site picks its language from the browser (en-US in Playwright), so the "SK" audit most likely
 checked another language. And the CI had a gate that could not fail: the test step has `continue-on-error` (so that
 `status.json` is always published) and nothing turned the run red afterwards, so a PR with failing tests got a green check.
-Both are fixed. Rules for an AI working here: [`AGENTS.md`](AGENTS.md).
+Both are fixed. The first burn-in then found what two CI retries had hidden: the contact-form tests waited for the
+whole page (`load`: the 3D hero, fonts, images) and timed out twice in ~260 loads. They now wait for the form they test;
+how fast the whole page loads stays the smoke test's job. **Open observation:** the live page's `load` event sometimes
+takes over 45 s from GitHub's runners; traces are now kept for the first failure to show which resource holds it up.
+Rules for an AI working here: [`AGENTS.md`](AGENTS.md).
 
 ## Stack
 
