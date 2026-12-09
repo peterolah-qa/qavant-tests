@@ -43,7 +43,8 @@ export const SEL = {
 
 /** The CI status feeds the site reads for its live metrics widget. */
 export const METRICS = {
-  ui:  'https://raw.githubusercontent.com/peterolah-qa/qavant-tests/main/status.json',
+  // own branch since the QA workflow adoption: main takes only PRs with green checks, the CI bot cannot push there
+  ui:  'https://raw.githubusercontent.com/peterolah-qa/qavant-tests/status/status.json',
   api: 'https://raw.githubusercontent.com/peterolah-qa/qavant-api-tests/main/status.json',
 } as const;
 

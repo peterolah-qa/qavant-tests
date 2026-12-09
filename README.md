@@ -99,7 +99,10 @@ on a **daily schedule** (synthetic monitoring), and on demand. The HTML report i
 uploaded as a build artifact. A red run is a blocked merge — the quality gate. That sentence became true only with
 the QA workflow adoption: before it, the test step's `continue-on-error` kept every run green, and `main` had no
 required checks. Now the run fails after `status.json` is published, and `scripts/ruleset-main.json` makes the
-checks required (with a bypass for GitHub Actions, which commits `status.json` straight to `main`).
+checks required, with no exceptions. `status.json` therefore lives on its own branch,
+[`status`](https://github.com/peterolah-qa/qavant-tests/blob/status/status.json): on a personal account GitHub
+Actions cannot be exempted from a ruleset, so the bot that publishes after every run writes there, and the site
+reads it from there. A run that cannot publish, or publishes a stale file, still turns red.
 
 ## QA workflow
 
