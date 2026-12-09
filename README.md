@@ -102,7 +102,7 @@ required checks. Now the run fails after `status.json` is published, and `script
 checks required, with no exceptions. `status.json` therefore lives on its own branch,
 [`status`](https://github.com/peterolah-qa/qavant-tests/blob/status/status.json): on a personal account GitHub
 Actions cannot be exempted from a ruleset, so the bot that publishes after every run writes there, and the site
-reads it from there. A run that cannot publish, or publishes a stale file, still turns red.
+reads it from there. `main` has no copy of it. A run that cannot publish, or publishes a stale file, still turns red.
 
 ## QA workflow
 
