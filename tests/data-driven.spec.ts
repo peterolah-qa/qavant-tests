@@ -59,8 +59,7 @@ test.describe('Contact form — data-driven validation', () => {
 
   for (const r of REQUIRED) {
     test(`form is invalid when "${r.label}" is missing`, async ({ page }) => {
-      for (const [selector, value] of Object.entries(FILLED)) {
-        if (selector === r.omit) continue;
+      for (const [selector, value] of Object.entries(FILLED).filter(([s]) => s !== r.omit)) {
         await page.fill(selector, value);
       }
       const formValid = await page

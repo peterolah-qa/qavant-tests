@@ -66,8 +66,10 @@ test.describe('Smoke — the site loads and its skeleton is intact', () => {
       }
     });
 
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    // 'load' (every resource of the page) and the boot splash gone (the app has started): two events that
+    // happen, unlike networkidle, which never comes on a page that polls (W2 guardrail)
+    await page.goto('/', { waitUntil: 'load' });
+    await page.locator('#boot').waitFor({ state: 'hidden' });
 
     expect(errors, `JS errors:\n${errors.join('\n')}`).toEqual([]);
     expect(badResponses, `same-origin resource errors:\n${badResponses.join('\n')}`).toEqual([]);

@@ -30,10 +30,10 @@ test.describe('Accessibility (axe-core, WCAG 2 A/AA)', () => {
           '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition-duration:0s!important}',
       });
 
-      if (lang !== 'sk') {
-        await page.locator(SEL.langButton(lang)).click();
-        await expect(page.locator(SEL.langButton(lang))).toHaveClass(/active/);
-      }
+      // Always switch, also to SK: the site picks the first language from the browser (en-US in Playwright),
+      // so without the click the "SK" run audited whatever the browser chose (found by the W2 guardrail).
+      await page.locator(SEL.langButton(lang)).click();
+      await expect(page.locator(SEL.langButton(lang))).toHaveClass(/active/);
 
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

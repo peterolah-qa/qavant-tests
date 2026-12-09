@@ -21,7 +21,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.60.0-noble
       options: --user root
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -31,9 +31,16 @@ jobs:
       - name: Trust the workspace (container runs as root)
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      - uses: actions/setup-node@v4
+      - name: Check out the QA workflow (burn-in, triage)
+        uses: actions/checkout@v5
         with:
-          node-version: 20
+          repository: peterolah-qa/qavant-qa-workflow
+          ref: v1
+          path: .qa-workflow
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -46,6 +53,23 @@ jobs:
         env:
           BASE_URL: ${{ vars.BASE_URL || 'https://qavant.dev' }}
           HOME: /root
+
+      # QA workflow (W3): every spec this PR touches, 5 runs with no retries, so a flaky test cannot hide
+      - name: Burn-in of the specs this PR touches
+        if: github.event_name == 'pull_request' && steps.tests.outcome == 'success'
+        env:
+          BASE_URL: ${{ vars.BASE_URL || 'https://qavant.dev' }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HOME: /root
+        # one browser: flakiness shows in one, and 3 browsers × 5 runs against the live site would not fit the 20 minutes
+        run: node .qa-workflow/scripts/burn-in.mjs qa-workflow.config.json --base "$BASE_SHA" -- --grep-invert @visual --project=chromium
+
+      # QA workflow (W6): masked evidence and a first guess for every failure, in the job summary
+      - name: Triage of the failures (masked)
+        if: always() && (steps.tests.outcome == 'failure' || failure())
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node .qa-workflow/scripts/triage.mjs --report results.json ${BASE_SHA:+--base "$BASE_SHA"}
 
       - name: Generate status.json
         if: always()
@@ -94,8 +118,25 @@ jobs:
 
       - name: Upload HTML report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
+
+      - name: Upload the triage
+        if: always() && hashFiles('triage/summary.md') != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: triage
+          path: triage/
+          retention-days: 14
+
+      # FIX 4 (QA workflow adoption) — the test step has continue-on-error, so that status.json is always
+      # published. Nothing turned the run red afterwards, so a PR with failing tests got a green check:
+      # a gate that could not fail. The run fails here, after everything has been published.
+      - name: Fail the run when the tests failed
+        if: always() && steps.tests.outcome == 'failure'
+        run: |
+          echo "::error::The Playwright tests failed (see the triage in the job summary)"
+          exit 1
