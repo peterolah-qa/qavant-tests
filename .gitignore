@@ -8,3 +8,5 @@ node_modules/
 results.json
 .qa-workflow/
 triage/
+# published by CI to the branch `status`, never committed to main
+status.json
