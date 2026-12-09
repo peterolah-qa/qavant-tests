@@ -77,12 +77,21 @@ jobs:
 
       # report-status.mjs carries the run counter forward from ./status.json. That file must be the PUBLISHED one,
       # from the status branch: the copy on main is frozen, and counting from it would repeat the same number forever.
+      # A status branch that exists but cannot be read (a network blip) must not restart the counter at 1: the
+      # publish step below runs only when this one succeeded.
       - name: Previous status.json from the status branch (run counter)
+        id: previous
         if: always()
         shell: bash
         run: |
-          git fetch -q origin status && git show FETCH_HEAD:status.json > status.json \
-            || echo "No status branch yet, so the counter starts from the copy on main."
+          if git fetch -q origin status; then
+            git show FETCH_HEAD:status.json > status.json
+            exit 0
+          fi
+          rc=0; git ls-remote --exit-code -q origin refs/heads/status || rc=$?
+          if [ "$rc" = 2 ]; then echo "No status branch yet, so the counter starts from the copy on main."; exit 0; fi
+          echo "::error::the status branch exists but could not be read (exit $rc); not publishing, the run counter would restart"
+          exit 1
 
 
       - name: Generate status.json
@@ -96,7 +105,7 @@ jobs:
       # green checks, and on a personal account GitHub Actions cannot be exempted from that. The site reads
       # https://raw.githubusercontent.com/peterolah-qa/qavant-tests/status/status.json.
       - name: Publish status.json to the status branch
-        if: always() && github.event_name != 'pull_request'
+        if: always() && github.event_name != 'pull_request' && steps.previous.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
@@ -124,9 +133,23 @@ jobs:
               echo "status.json published to the status branch."
               exit 0
             fi
-            echo "push attempt $i failed, retrying..."
-            git fetch -q origin status && git rebase -q FETCH_HEAD || true
+            # Another run published first (both changed the one file, so a rebase would stop on a conflict and the
+            # next push would send the other run's commit as if it were ours). Start again from what is published:
+            # our numbers, and the counter one above the one that won.
+            echo "push attempt $i failed: another run published first, rebuilding on top of it"
             sleep 3
+            git fetch -q origin status
+            git reset -q --hard FETCH_HEAD
+            node -e '
+              const fs = require("fs");
+              const ours = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              const theirs = JSON.parse(fs.readFileSync("status.json", "utf8"));
+              ours.runs = (theirs.runs || 0) + 1;
+              fs.writeFileSync("status.json", JSON.stringify(ours, null, 2) + "\n");
+              console.log("runs:", theirs.runs, "->", ours.runs);
+            ' "$RUNNER_TEMP/status.json"
+            git add status.json
+            git commit -q -m "ci: update status.json"
           done
           echo "::error::status.json could not be published after 3 attempts"
           exit 1
